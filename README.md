@@ -5,8 +5,9 @@
   1. [Financial Performance Dashboard](#financial-performance-dashboard)
   2. [Financial Performance Dashboard UPDATE](#financial-performance-dashboard-power-bi-update)
   3. [HR Analytics Dashboard](#hr-analytics-dashboard)
-  4. [HR Analytics Dashboard + Monthly Paginated Report UPDATE](#hr-analytics-dashboard--monthly-paginated-report-power-bi-update)
+  4. [HR Analytics Dashboard UPDATE](#hr-analytics-dashboard--monthly-paginated-report-power-bi-update)
   5. [Marketing Analytics Dashboard](#marketing-analytics-dashboard)
+  6. [Marketing Analytics Dashboard UPDATE](#ifoodmetrics-customer-segmentation--campaign-analytics-dashboard-power-bi-update)
 #### B. [Portofolio 2025](#portofolio-2025)
   5. [Google ADS (Google ADS)](#google-ads-google-ads)
   6. [Pizza Sales Performance & Customer Insight Dashboard (Pizza Analyst)](#interactive-pizza-sales-performance--customer-insight-dashboard-pizza-analyst)
@@ -496,6 +497,142 @@ Data Highlights & Key Insights
 - **Campaign Effectiveness:** Campaign 4 (Cmp4) is the best-performing marketing campaign with a 44.63% acceptance rate (followed closely by Cmp3 and Cmp5). Customers who responded to campaigns spent 4.0x more ($6M) than non-responders ($39M total base but lower per capita spend).
 - **High-Value Target Segment:** High-income customers are 8.2x more likely to respond to marketing campaigns compared to low-income segments.
 - **Channel Preference Shift:** Web and Store purchases consistently dominate across all customer tiers (Mid, High, Low income), while Catalog purchases remain the lowest performing channel.
+
+## iFoodMetrics: Customer Segmentation & Campaign Analytics Dashboard (Power BI) UPDATE
+
+A four-page Power BI dashboard for marketing analytics. It tracks customer spending, recency, complaints and campaign response, breaks customers down by demographics and RFM-style segments, and shows how products and purchase channels perform. Every main chart has a custom tooltip with a dynamic year label, year-over-year change and an auto-generated insight sentence.
+
+> **Data:** public marketing campaign dataset (customer demographics, spending by product category, channel purchases and campaign acceptance). Dates and figures are illustrative.
+
+![Overview](Marketing_Dashboard/content/dashboard-marketing-1.png)
+
+---
+
+### Contents
+
+- [Dashboard pages](#dashboard-pages)
+- [Custom tooltips](#custom-tooltips)
+- [DAX highlights](#dax-highlights)
+- [What changed in this revision](#what-changed-in-this-revision)
+- [Known limitations](#known-limitations)
+- [Tools](#tools)
+
+---
+
+### Dashboard pages
+
+| Page | What it answers | Main components |
+|---|---|---|
+| **Overview** | How are spending, recency and campaign response trending? | KPI cards with prior-period change (total spending, average income, average recency, campaign rate, total customers, complaint rate). Purchase channel mix by income tier, customer tenure distribution, sales by product category, income vs spending bubble chart, auto-written insight footer |
+| **Segmentation** | Who are our customers? | Customers by education, marital status, household type vs average spend, web visits vs web purchases by age group, product sales by age group |
+| **Campaign** | Which campaigns and customer groups respond best? | Response rate per campaign (waterfall), overall campaign score gauge, spend by responder, response rate by campaign, recency, income, household, age and education |
+| **Product** | What do customers buy, and through which channel? | Spending per product by age group, store vs web vs catalog by recency, RFM customer value matrix, gold product spend tier, net gain per campaign contact |
+
+**Interaction:** slicers for year, RFM segment (Champions, Promising, At Risk, Lost), education, tenure, marital status and campaign; page buttons with active-page highlight; footer insights that update with the filters.
+
+| | |
+|---|---|
+| ![Segmentation](Marketing_Dashboard/content/dashboard-marketing-2.png) | ![Campaign](Marketing_Dashboard/content/dashboard-marketing-3.png) |
+| ![Product](Marketing_Dashboard/content/dashboard-marketing-4.png) | |
+
+---
+
+### Custom tooltips
+
+Each tooltip is a report page shown on hover. They share one template: icon and title, a dynamic year label, three to six metrics with colour markers, and a one-line insight.
+
+| Chart | What the tooltip shows |
+|---|---|
+| **Customer Tenure Distribution** | Spending of the tenure segment this year vs last year, YoY change, and the age group that spends most |
+| **Income vs Spending** | Current and previous-year income and spending, with YoY change for each |
+| **Customer by Education** | Average spending, average recency, top product and response rate for the group, plus a comparison with the overall rate |
+| **Age Group vs Total Sales by Product** | Product, age group, customers, sales and most-used channel, plus the product's share of that age group's spending |
+| **Customer Value matrix** | RFM segment, average recency, average spending and campaign acceptances, plus how the segment's spending compares with average |
+| **Store vs Web vs Catalog Trend** | Purchases by channel for the recency bucket, plus the leading channel |
+
+| | |
+|---|---|
+| ![Overview tooltips](Marketing_Dashboard/content/dashboard-marketing-tooltip.png) | ![Segmentation tooltips](Marketing_Dashboard/content/dashboard-marketing2-tooltip.png) |
+| ![Product tooltips](Marketing_Dashboard/content/dashboard-marketing3-tooltip.png) | |
+
+---
+
+### DAX highlights
+
+- **Dynamic year label** so tooltips never show a hard-coded year:
+
+  ```DAX
+  Tooltip Year Label = SELECTEDVALUE ( 'Date'[Year], "All years" )
+  ```
+
+- **Auto-generated insight sentences** built from measures with `SELECTEDVALUE`, `DIVIDE`, `FORMAT` and a more/less switch, so the wording stays correct when the result flips:
+
+  ```DAX
+  Insight Customer Matrix =
+  VAR _Seg    = SELECTEDVALUE ( Customers[RFM Segment] )
+  VAR _AvgSeg = [Avg Spending]
+  VAR _AvgAll = CALCULATE ( [Avg Spending], ALL ( Customers[RFM Segment] ) )
+  VAR _Diff   = DIVIDE ( _AvgSeg - _AvgAll, _AvgAll )
+  RETURN
+      IF (
+          ISBLANK ( _Seg ),
+          BLANK (),
+          _Seg & " customers spend " & FORMAT ( ABS ( _Diff ), "0%" )
+              & IF ( _Diff >= 0, " more", " less" ) & " than average."
+      )
+  ```
+
+- **Response rate per group** (responders ÷ customers in that group) rather than a share of all responders, so comparisons between groups are valid.
+- **Prior-year comparison** for spending and income on the KPI cards and tooltips.
+
+> Snippets are simplified. Names follow the model and may differ slightly from the .pbix.
+
+---
+
+### What changed in this revision
+
+#### 1. Metric logic
+
+| Area | Before | After |
+|---|---|---|
+| **Response rate** | Showed **179.59%** (acceptances ÷ customers), above 100% | Rates per group and per campaign between 1% and 35%; nothing above 100% |
+| **Totals** | Total spending $44.7M although average spending ($676) × customers (2,205) is about $1.5M; total acceptors (3,960) exceeded the number of customers; "Accept Campaign" = 19,800 (5 × 3,960) | Totals add up: about $1.7M across all years (responded $0.5M + not responded $1.2M); 2025 spending $208K ≈ $569 × 365 customers; Promising segment acceptances 19 (was 840) |
+| **Response by income, household, age, education** | Shares of all responders, each chart summing to 100%, used to claim "more likely to respond" | Response rate within each group (for example high income 35% vs low income 7%), so the comparison is valid |
+| **Footer insights** | Contradicted the charts: "PhD is the largest segment", mixed household $704.43 vs $845 on the bar, Cmp4 at 43.81% vs 24.85% on the bar | Footer values match the charts: Graduation largest (1,113), mixed household $704, Cmp4 7.44% |
+| **Likelihood claim** | "8.2x more likely" from share-of-responders data | "4.99x", consistent with 35% vs 7% |
+| **ROI card** | "Net ROI $8.00" (a per-contact gain, not a ratio) | Renamed **Net gain per contact** |
+
+#### 2. Tooltips
+
+| Area | Before | After |
+|---|---|---|
+| **Filter context** | The same total customers (2,205) and average spending ($676) appeared in tooltips for different segments and products | Values follow the hovered data point (for example 2n Cycle: $452 average spending, 48 days; Wines at 45–54: 675 customers, $233K) |
+| **Insight sentences** | Missing on Customer Matrix and Channel Performance; the channel tooltip ended "Highest purchases of the Channel" with no name | Insight line added to Customer Matrix, Channel Performance, Spending by Segment and Age Group & Product |
+| **Template** | Mixed styles | Shared structure: title, metrics with colour markers, one-line insight |
+
+#### 3. Charts, labels and design
+
+| Area | Before | After |
+|---|---|---|
+| **Axis titles** | Customer Value matrix and Income vs Spending had no axis titles | Axes labelled (Total Spending, Average of Recency, Total Income); the trend chart axis is labelled Recency |
+| **Chart titles** | "Acceptance Rate per Campaign" showed counts | Retitled **Response Rate per Campaign** with a percentage axis |
+| **Category order** | Income tiers shown as Mid, High, Low; age groups sorted by value | High, Mid, Low; age groups in order from 25–34 to 65+ |
+| **Product colours** | Meat products used different colours on different pages | One colour per product category on every page |
+| **Labels and typos** | "Avg Receny", "Complain Rate", "Segement" | Corrected |
+| **Last updated** | Date in the future (January 2030) | 28 November 2026 |
+
+---
+
+#@# Known limitations
+
+- **Sample data.** Dates, amounts and counts are illustrative, so year-over-year changes are not business results.
+- **Segment definitions.** RFM-style segments are derived from recency and spending in the sample data and are meant to demonstrate the technique, not to replace a full RFM model.
+
+---
+
+### Tools
+
+Power BI Desktop, DAX, Power Query, report-page tooltips, bookmarks and buttons.
 
 # Portofolio 2025
 
